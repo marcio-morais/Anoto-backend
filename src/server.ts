@@ -50,11 +50,12 @@ async function main() {
   app.listen(config.port, () => console.log(`API listening on :${config.port}`));
 
   if (config.enableCron && config.pluggy.configured) {
-    // Meu Pluggy refreshes every 24h, so one daily sync is enough.
+    // Meu Pluggy refreshes every 24h, so one daily sync is enough. It looks back 30 days so that a few days
+    // (or weeks) of downtime fill themselves in; rows already imported are only updated.
     cron.schedule(
       "0 6 * * *",
       () => {
-        syncAll(7).then(
+        syncAll(30).then(
           (results) => console.log("Pluggy daily sync", JSON.stringify(results)),
           (err) => console.error("Pluggy daily sync failed", err),
         );
