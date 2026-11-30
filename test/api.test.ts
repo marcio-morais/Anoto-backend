@@ -558,3 +558,22 @@ test("summary and transactions can be limited to some accounts", async () => {
     assert.equal((await api(`/api/transactions?accounts=${bad}`)).status, 400, `transactions accounts=${bad}`);
   }
 });
+
+test("meta tells which Pluggy connection each account belongs to", async () => {
+  await api("/api/accounts", { method: "POST", body: { name: "Carteira sem conexão", kind: "cash" } });
+  const { accounts } = (await api<any>("/api/meta")).data;
+  const synced = accounts.find((a: any) => a.name === "BANCO EXEMPLO");
+  assert.equal(synced.connectionId, ITEM_ID);
+  assert.equal(synced.connection, "Ana (MeuPluggy)");
+  const manual = accounts.find((a: any) => a.name === "Carteira sem conexão");
+  assert.deepEqual([manual.connectionId, manual.connection], [null, null]);
+});
+
+test("a savings account is its own kind", async () => {
+  const { accountKind } = await import("../src/pluggy.js");
+  assert.equal(accountKind({ type: "BANK", subtype: "SAVINGS_ACCOUNT" }), "savings");
+  assert.equal(accountKind({ type: "BANK", subtype: "CHECKING_ACCOUNT" }), "checking");
+  const created = await api<any>("/api/accounts", { method: "POST", body: { name: "Poupança", kind: "savings" } });
+  assert.equal(created.status, 201);
+  assert.equal(created.data.kind, "savings");
+});

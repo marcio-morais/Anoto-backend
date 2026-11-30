@@ -45,7 +45,7 @@ create table if not exists category_rules (
 create table if not exists accounts (
   id                serial primary key,
   name              text not null,
-  kind              text not null check (kind in ('checking', 'credit', 'cash', 'other')),
+  kind              text not null check (kind in ('checking', 'savings', 'credit', 'cash', 'other')),
   owner_user_id     int references users(id) on delete set null,
   pluggy_account_id text unique,
   pluggy_item_id    text,
@@ -54,6 +54,9 @@ create table if not exists accounts (
   created_at        timestamptz not null default now()
 );
 alter table accounts add column if not exists sync_enabled boolean not null default true;
+-- databases created before savings accounts had their own kind
+alter table accounts drop constraint if exists accounts_kind_check;
+alter table accounts add constraint accounts_kind_check check (kind in ('checking', 'savings', 'credit', 'cash', 'other'));
 
 create table if not exists pluggy_items (
   item_id          text primary key,

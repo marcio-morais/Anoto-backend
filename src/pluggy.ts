@@ -104,7 +104,7 @@ export async function fetchTransactions(accountId: string, from: string): Promis
  * trusted over the sign, which differs between bank accounts and credit cards.
  * Without `type`: bank accounts keep their sign, credit cards are inverted (a purchase is positive there).
  */
-export function toSignedAmount(tx: Pick<PluggyTransaction, "amount" | "type">, kind: "checking" | "credit" | "other"): number {
+export function toSignedAmount(tx: Pick<PluggyTransaction, "amount" | "type">, kind: ReturnType<typeof accountKind>): number {
   const magnitude = Math.abs(tx.amount);
   let signed: number;
   if (tx.type === "DEBIT") signed = -magnitude;
@@ -113,9 +113,9 @@ export function toSignedAmount(tx: Pick<PluggyTransaction, "amount" | "type">, k
   return Math.round(signed * 100) / 100;
 }
 
-export function accountKind(acc: Pick<PluggyAccount, "type" | "subtype">): "checking" | "credit" | "other" {
+export function accountKind(acc: Pick<PluggyAccount, "type" | "subtype">): "checking" | "savings" | "credit" | "other" {
   if (acc.type === "CREDIT" || acc.subtype === "CREDIT_CARD") return "credit";
-  if (acc.type === "BANK") return "checking";
+  if (acc.type === "BANK") return acc.subtype === "SAVINGS_ACCOUNT" ? "savings" : "checking";
   return "other";
 }
 
