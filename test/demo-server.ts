@@ -13,6 +13,8 @@ process.env.PG_POOL_MAX = "1";
 process.env.PORT ??= "3000";
 // The demo never sends real e-mail (even if the local .env has Resend keys): reset links are printed here.
 process.env.RESEND_API_KEY = "";
+// ...and never inherits the production CORS rule: the local web app must be able to call it.
+process.env.CORS_ORIGIN = "*";
 process.env.MAIL_FROM = "";
 process.env.DEV_LOG_RESET_LINKS = "true";
 process.env.APP_URL ??= "http://localhost:5173";
