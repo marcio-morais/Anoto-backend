@@ -171,6 +171,18 @@ function assertNotLocked(userId: number) {
   }
 }
 
+/** For destructive actions: checks the logged user's password, with the same lockout as a password change. */
+export async function confirmPassword(userId: number, password: string): Promise<void> {
+  assertNotLocked(userId);
+  const [user] = await query<{ password_hash: string }>("select password_hash from users where id = $1", [userId]);
+  if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+    tooMany(`change-pw|${userId}`, MAX_FAILURES, WINDOW_MS);
+    // 400, not 401: the session is fine and the app must not log the user out
+    throw new HttpError(400, "Current password is incorrect");
+  }
+  hits.delete(`change-pw|${userId}`);
+}
+
 authRouter.post(
   "/change-password",
   requireAuth,

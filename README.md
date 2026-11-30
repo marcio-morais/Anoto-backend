@@ -28,6 +28,7 @@ Nasceu para substituir um caderninho de gastos. O caderninho é rápido de preen
 - Conciliação entre o que foi anotado à mão e o que veio do banco.
 - Gastos compartilhados, com o resumo de quem deve a quem.
 - Exportação em planilha (CSV) e backup completo em JSON, em Ajustes.
+- Restauração de backup e opção de zerar os dados, com confirmação por senha e cópia automática antes.
 - Resumo mensal por categoria, pendências com vencimento, login com recuperação de senha por e-mail.
 
 ## Rodar em dois minutos
@@ -84,12 +85,24 @@ Qualquer Postgres e qualquer hospedagem Node servem. A configuração testada é
 
 Cada pessoa conecta os próprios bancos em meu.pluggy.ai e autoriza o conector MeuPluggy na aplicação criada em dashboard.pluggy.ai. Na aba **Pluggy** do app, informe o itemId, marque as contas e sincronize. Os dados do MeuPluggy se atualizam a cada 24 horas.
 
+## Backup e restauração
+
+Em **Ajustes → Exportar dados** você baixa o backup (JSON). Em **Zona de risco** é possível restaurá-lo, o que substitui os dados atuais, ou zerar o app. O servidor guarda as três últimas cópias feitas antes dessas ações.
+
+Para reconstruir uma instalação do zero, use um banco **vazio**:
+
+```bash
+DATABASE_URL='<banco vazio>' npm run restore -- backup.json
+DATABASE_URL='<banco vazio>' npm run create-user -- "Nome" email@exemplo.com 'senha-forte'
+```
+
+O backup não guarda senhas: rode o `create-user` para cada pessoa, com o mesmo e-mail.
+
 ## Limites
 
 - Uma casa por instalação: **todo usuário vê todos os dados**. Não use para separar pessoas que não confiam umas nas outras.
 - A interpretação de sinais do Pluggy pode variar por banco. Use **Conferir sinais** na primeira sincronização.
 - Não há orçamentos, metas nem importação de PDF.
-- O backup em JSON ainda não tem restauração pelo app.
 - A proteção contra tentativas de login fica em memória e vale para uma única instância.
 
 ## Desenvolvimento

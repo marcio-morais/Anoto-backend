@@ -100,3 +100,13 @@ create index if not exists transactions_date_idx on transactions (date);
 create index if not exists transactions_category_idx on transactions (category_id);
 create index if not exists transactions_matched_idx on transactions (matched_transaction_id)
   where matched_transaction_id is not null;
+
+-- Copies taken by the app right before a reset or a restore (the three most recent are kept).
+create table if not exists data_snapshots (
+  id                 serial primary key,
+  reason             text not null check (reason in ('reset', 'restore')),
+  created_by         int references users(id) on delete set null,
+  transactions_count int not null,
+  data               jsonb not null,
+  created_at         timestamptz not null default now()
+);

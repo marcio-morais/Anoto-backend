@@ -12,6 +12,7 @@
     "start": "node dist/server.js",
     "migrate": "tsx src/migrate.ts",
     "create-user": "tsx src/scripts/create-user.ts",
+    "restore": "tsx src/scripts/restore.ts",
     "typecheck": "tsc --noEmit",
     "demo": "tsx test/demo-server.ts",
     "test": "tsx --test test/*.test.ts"
