@@ -31,6 +31,11 @@ create table if not exists categories (
   created_at timestamptz not null default now()
 );
 
+-- icon and colour are keys the web app knows how to draw; hidden ones leave the pickers and the rules
+alter table categories add column if not exists icon text;
+alter table categories add column if not exists color text;
+alter table categories add column if not exists hidden boolean not null default false;
+
 create table if not exists category_rules (
   id          serial primary key,
   pattern     text not null unique, -- normalized: lowercase, no accents, words separated by single spaces

@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { applyDefaultLooks } from "./categoryLooks.js";
 import { getPool, query } from "./db.js";
 import { DEFAULT_CATEGORIES, DEFAULT_RULES } from "./seed.js";
 
@@ -15,6 +16,7 @@ export async function migrate(): Promise<void> {
       cat.type,
     ]);
   }
+  await applyDefaultLooks(query);
   for (const [pattern, categoryName] of DEFAULT_RULES) {
     await query(
       `insert into category_rules (pattern, category_id)

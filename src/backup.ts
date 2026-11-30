@@ -1,6 +1,7 @@
 /** Full data backup: building it, loading it back and wiping. Callers provide the transaction. */
 import type pg from "pg";
 import { z } from "zod";
+import { applyDefaultLooks } from "./categoryLooks.js";
 import { withTx } from "./db.js";
 
 export type Run = <T = any>(text: string, params?: unknown[]) => Promise<T[]>;
@@ -12,7 +13,7 @@ export const runOn =
 
 /** Column lists are fixed here: a backup file is user input and never names columns. Insert order matters. */
 const TABLES = [
-  { key: "categories", table: "categories", order: "id", columns: "id, name, type, created_at" },
+  { key: "categories", table: "categories", order: "id", columns: "id, name, type, icon, color, hidden, created_at" },
   { key: "categoryRules", table: "category_rules", order: "id", columns: "id, pattern, category_id" },
   { key: "accounts", table: "accounts", order: "id", columns: "id, name, kind, owner_user_id, pluggy_account_id, pluggy_item_id, sync_enabled, created_at" },
   { key: "pluggyItems", table: "pluggy_items", order: "item_id", columns: "item_id, owner_user_id, label, last_synced_at, last_sync_status" },
@@ -78,10 +79,13 @@ async function insertTables(run: Run, backup: Backup) {
     // one statement per table: transactions reference each other
     await run(
       `insert into ${t.table} (${t.columns}) select ${t.columns} from jsonb_populate_recordset(null::${t.table}, $1::jsonb)`,
-      [JSON.stringify(backup[t.key])],
+      // backups made before categories could be hidden have no `hidden`, which the column requires
+      [JSON.stringify(t.key === "categories" ? backup.categories.map((c) => ({ ...c, hidden: c.hidden ?? false })) : backup[t.key])],
     );
     if (t.table !== "pluggy_items") await resetSequence(run, t.table);
   }
+  // and no icon or colour: give the known names their default ones
+  await applyDefaultLooks(run);
 }
 
 const lockData = (run: Run) => run("lock table transactions, imports, accounts, pluggy_items in exclusive mode");

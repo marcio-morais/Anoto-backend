@@ -11,7 +11,7 @@ metaRouter.get(
   wrap(async (_req, res) => {
     const [users, categories, accounts] = await Promise.all([
       query("select id, name from users order by id"),
-      query("select id, name, type from categories order by type, name"),
+      query("select id, name, type, icon, color, hidden from categories order by type, name"),
       query(
         `select id, name, kind, owner_user_id as "ownerUserId", pluggy_account_id is not null as "fromPluggy",
                 sync_enabled as "syncEnabled"
