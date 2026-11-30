@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
+import { config } from "../config.js";
 import { query } from "../db.js";
 import { HttpError, idParam, wrap } from "../http.js";
 
@@ -18,7 +19,7 @@ metaRouter.get(
          from accounts order by name`,
       ),
     ]);
-    res.json({ users, categories, accounts });
+    res.json({ users, categories, accounts, chatEnabled: config.ai.configured });
   }),
 );
 

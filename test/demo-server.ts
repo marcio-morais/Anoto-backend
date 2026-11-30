@@ -25,6 +25,13 @@ if (MOCK_PLUGGY) {
   process.env.PLUGGY_CLIENT_SECRET = "demo";
 }
 const DEMO_ITEM_ID = "11111111-2222-4333-8444-555555555555";
+// The chat is simulated too. DEMO_REAL_AI=true uses the Cloudflare keys of the local .env (only demo data is sent).
+const MOCK_AI = process.env.DEMO_REAL_AI !== "true";
+if (MOCK_AI) {
+  process.env.AI_PROVIDER = "cloudflare";
+  process.env.CLOUDFLARE_ACCOUNT_ID = "demo";
+  process.env.CLOUDFLARE_AI_TOKEN = "demo";
+}
 
 const pg = await PGlite.create();
 await new PGLiteSocketServer({ db: pg, port: PG_PORT, host: "127.0.0.1" }).start();
@@ -92,6 +99,25 @@ if (MOCK_PLUGGY) {
   }) as typeof fetch;
 }
 
+if (MOCK_AI) {
+  const nextFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: any, init?: any) => {
+    const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+    if (url.host !== "api.cloudflare.com") return nextFetch(input, init);
+    const { messages } = JSON.parse(init.body);
+    const last = messages.at(-1);
+    // typing "erro" shows how the screen behaves when the provider fails
+    if (last.role === "user" && /erro/i.test(last.content)) return new Response("simulated failure", { status: 500 });
+    const message =
+      last.role === "tool"
+        ? { content: `Resposta simulada do demo.
+Gastos deste mês: R$ ${JSON.parse(last.content).spent.toFixed(2).replace(".", ",")}.` }
+        : { content: null, tool_calls: [{ id: "demo-1", function: { name: "month_totals", arguments: JSON.stringify({ month: day(1).slice(0, 7) }) } }] };
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    return new Response(JSON.stringify({ choices: [{ message }] }));
+  }) as typeof fetch;
+}
+
 const cat = async (name: string) => (await query<{ id: number }>("select id from categories where name = $1", [name]))[0].id;
 
 interface Row {
@@ -132,5 +158,6 @@ for (const r of rows) {
 
 createApp().listen(config.port, () => {
   console.log(`Demo API on http://localhost:${config.port}  (ana@demo.dev / demo1234)`);
+  console.log(MOCK_AI ? "The chat is simulated." : "The chat uses Cloudflare Workers AI.");
   if (MOCK_PLUGGY) console.log(`Pluggy is simulated. Try the Pluggy tab with itemId ${DEMO_ITEM_ID}`);
 });

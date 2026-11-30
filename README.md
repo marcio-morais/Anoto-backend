@@ -31,6 +31,7 @@ Nasceu para substituir um caderninho de gastos. O caderninho é rápido de preen
 - Exportação em planilha (CSV) e backup completo em JSON, em Ajustes.
 - Restauração de backup e opção de zerar os dados, com confirmação por senha e cópia automática antes.
 - Resumo com comparação ao mês anterior e parcelas já comprometidas nos próximos meses.
+- Chat opcional ("Perguntar") para tirar dúvidas sobre os próprios gastos.
 - Resumo mensal por categoria, pendências com vencimento, login com recuperação de senha por e-mail.
 
 ## Rodar em dois minutos
@@ -86,6 +87,12 @@ Qualquer Postgres e qualquer hospedagem Node servem. A configuração testada é
 ### Pluggy
 
 Cada pessoa conecta os próprios bancos em meu.pluggy.ai e autoriza o conector MeuPluggy na aplicação criada em dashboard.pluggy.ai. Na aba **Pluggy** do app, informe o itemId, marque as contas e sincronize. Os dados do MeuPluggy se atualizam a cada 24 horas.
+
+### Chat (opcional)
+
+Com `CLOUDFLARE_ACCOUNT_ID` e `CLOUDFLARE_AI_TOKEN` definidos, aparece em **Mais** a tela **Perguntar**, que usa um modelo aberto no [Workers AI](https://developers.cloudflare.com/workers-ai/) (há uma cota diária gratuita). O modelo não acessa o banco de dados nem faz as contas: ele escolhe entre quatro consultas somente de leitura, com a mesma regra de cálculo do Resumo, e explica o resultado. A pergunta e o resultado das consultas (descrições, valores, datas e categorias) são enviados à Cloudflare. Respostas de IA podem errar; cada uma mostra o que foi consultado, para conferir.
+
+Outro provedor é um arquivo novo em `src/ai/` que implemente a interface `AiProvider`.
 
 ## Backup e restauração
 

@@ -17,6 +17,12 @@ Code, names and comments in English; user-facing text in Portuguese.
 - Reconciliation: a manual row matches an imported one with the same amount, date within 4 days.
 - Accounts with `sync_enabled = false` are never imported.
 
+## Chat
+- `src/ai/chat.ts` is provider-neutral; each provider is one file implementing `AiProvider` (today `cloudflare.ts`), picked in `routes/chat.ts`.
+- The model only reaches data through `src/ai/tools.ts`: read-only, totals from `buildSummary`, no account numbers, e-mails or user ids.
+- Provider 401/403 must never reach the client as 401. Tests and demo never call a real provider (demo: `DEMO_REAL_AI=true` opts in).
+- Conversations are not stored.
+
 ## Data safety
 - Reset and restore require the password and a typed word, and save a copy in `data_snapshots` in the same transaction.
 - A new table or column that holds user data must be added to `src/backup.ts`.

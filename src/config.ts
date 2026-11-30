@@ -28,6 +28,24 @@ export const config = {
   },
   autoMigrate: process.env.AUTO_MIGRATE !== "false",
   enableCron: process.env.ENABLE_CRON === "true",
+  // Chat with a language model. Off unless the keys of the chosen provider are set.
+  ai: {
+    get provider() {
+      return process.env.AI_PROVIDER || "cloudflare";
+    },
+    get model() {
+      return process.env.AI_MODEL ?? "";
+    },
+    get accountId() {
+      return process.env.CLOUDFLARE_ACCOUNT_ID ?? "";
+    },
+    get token() {
+      return process.env.CLOUDFLARE_AI_TOKEN ?? "";
+    },
+    get configured() {
+      return this.provider === "cloudflare" && Boolean(this.accountId && this.token);
+    },
+  },
   pluggy: {
     clientId: process.env.PLUGGY_CLIENT_ID ?? "",
     clientSecret: process.env.PLUGGY_CLIENT_SECRET ?? "",
