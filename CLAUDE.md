@@ -13,7 +13,7 @@ Code, names and comments in English; user-facing text in Portuguese.
 - Pluggy: `type` DEBIT/CREDIT gives the sign; without it, credit card amounts are inverted.
 - Dedup by the partial unique index on `transactions.external_ref`.
 - `transfer` categories are excluded from summaries.
-- Category rules match whole words on normalized text; the longest rule wins.
+- Category rules match normalized text at the start of a word; patterns under 4 characters need the whole word; the longest rule wins.
 - Reconciliation: a manual row matches an imported one with the same amount, date within 4 days.
 - Accounts with `sync_enabled = false` are never imported.
 

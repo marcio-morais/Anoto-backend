@@ -30,6 +30,7 @@ Nasceu para substituir um caderninho de gastos. O caderninho é rápido de preen
 - Gastos compartilhados, com o resumo de quem deve a quem.
 - Exportação em planilha (CSV) e backup completo em JSON, em Ajustes.
 - Restauração de backup e opção de zerar os dados, com confirmação por senha e cópia automática antes.
+- Resumo com comparação ao mês anterior e parcelas já comprometidas nos próximos meses.
 - Resumo mensal por categoria, pendências com vencimento, login com recuperação de senha por e-mail.
 
 ## Rodar em dois minutos

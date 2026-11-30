@@ -142,3 +142,17 @@ test("categorization follows the saved rules", () => {
   assert.equal(pickCategory("Bioformula Farmacia", rules), null);
   assert.equal(pickCategory("PAGAMENTO DE FATURA CARTAO", rules), idOf("Pagamento de fatura"));
 });
+
+test("rules of 4+ letters match the start of a word, because banks glue text to merchant names", () => {
+  const rules = ["uber", "canva", "supermercado", "iof", "99", "uber one"].map((pattern, i) => ({ pattern, categoryId: i + 1 }));
+  const idOf = (pattern: string) => rules.find((r) => r.pattern === pattern)!.categoryId;
+  assert.equal(pickCategory("DL*UberRidesSao Paulo", rules), idOf("uber"));
+  assert.equal(pickCategory("EBN *CANVA04952 01/12", rules), idOf("canva"));
+  assert.equal(pickCategory("SUPERMERCADOS EXEMPLO", rules), idOf("supermercado"));
+  assert.equal(pickCategory("UBER* ONE", rules), idOf("uber one"), "the longest rule still wins");
+  // never in the middle of a word, and short rules still need the whole word
+  assert.equal(pickCategory("Reuberson Comercio", rules), null);
+  assert.equal(pickCategory("IOFERTA DA SEMANA", rules), null);
+  assert.equal(pickCategory("PEDIDO 99510354", rules), null);
+  assert.equal(pickCategory("99 RIDE", rules), idOf("99"));
+});
