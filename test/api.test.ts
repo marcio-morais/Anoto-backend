@@ -537,3 +537,24 @@ test("export: requires login and returns every transaction, past the list limit"
 
   await query("delete from transactions where description like 'volume %'");
 });
+
+test("summary and transactions can be limited to some accounts", async () => {
+  const account = async (name: string, kind: string) => (await api<any>("/api/accounts", { method: "POST", body: { name, kind } })).data.id;
+  const card = await account("Cartão do filtro", "credit");
+  const bank = await account("Conta do filtro", "checking");
+  for (const [description, amount, accountId] of [["no cartao", -100, card], ["na conta", -30, bank], ["sem conta", -7, null]]) {
+    await api("/api/transactions", { method: "POST", body: { date: "2031-01-10", description, amount, accountId } });
+  }
+  const spent = async (accounts: string) => (await api<any>(`/api/summary?month=2031-01${accounts}`)).data.expense;
+  assert.equal(await spent(""), 137);
+  assert.equal(await spent(`&accounts=${card}`), 100);
+  assert.equal(await spent(`&accounts=${card},${bank}`), 130);
+
+  const rows = (await api<any[]>(`/api/transactions?month=2031-01&accounts=${bank}`)).data;
+  assert.deepEqual(rows.map((r) => r.description), ["na conta"]);
+
+  for (const bad of ["abc", "1;drop", "", "1,,2"]) {
+    assert.equal((await api(`/api/summary?month=2031-01&accounts=${bad}`)).status, 400, `summary accounts=${bad}`);
+    assert.equal((await api(`/api/transactions?accounts=${bad}`)).status, 400, `transactions accounts=${bad}`);
+  }
+});

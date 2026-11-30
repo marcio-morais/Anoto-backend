@@ -44,3 +44,12 @@ export function idParam(value: string | undefined): number {
   if (!Number.isInteger(id) || id <= 0) throw new HttpError(400, "Invalid id");
   return id;
 }
+
+/** The `accounts=1,2` filter; undefined means every account. */
+export function accountIds(value: unknown): number[] | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== "string" || !/^[0-9]{1,9}(,[0-9]{1,9})*$/.test(value)) {
+    throw new HttpError(400, "accounts must be a list of account ids");
+  }
+  return value.split(",").map(Number);
+}

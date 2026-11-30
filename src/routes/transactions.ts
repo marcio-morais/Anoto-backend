@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { pickCategory } from "../categorize.js";
 import { query } from "../db.js";
-import { HttpError, idParam, monthRange, wrap } from "../http.js";
+import { accountIds, HttpError, idParam, monthRange, wrap } from "../http.js";
 import { loadRules } from "./categories.js";
 
 export const transactionsRouter = Router();
@@ -84,6 +84,8 @@ transactionsRouter.get(
     }
     if (q.categoryId) add("t.category_id = ?", q.categoryId);
     if (q.accountId) add("t.account_id = ?", q.accountId);
+    const accounts = accountIds(req.query.accounts);
+    if (accounts) add("t.account_id = any(?::int[])", accounts);
     if (q.status) add("t.status = ?", q.status);
     if (q.shared) add("t.is_shared = ?", q.shared === "1");
     if (q.uncategorized) where.push("t.category_id is null");
