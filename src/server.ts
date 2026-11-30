@@ -7,6 +7,7 @@ import { errorHandler } from "./http.js";
 import { migrate } from "./migrate.js";
 import { syncAll } from "./pluggy.js";
 import { categoriesRouter } from "./routes/categories.js";
+import { exportRouter } from "./routes/export.js";
 import { importRouter } from "./routes/import.js";
 import { metaRouter } from "./routes/meta.js";
 import { pluggyRouter } from "./routes/pluggy.js";
@@ -34,6 +35,7 @@ export function createApp() {
   api.use(reconcileRouter);
   api.use(summaryRouter);
   api.use(pluggyRouter);
+  api.use(exportRouter);
   app.use("/api", api);
 
   app.use(errorHandler);

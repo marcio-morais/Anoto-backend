@@ -27,6 +27,7 @@ Nasceu para substituir um caderninho de gastos. O caderninho é rápido de preen
 - Sincronização bancária pelo [Pluggy](https://pluggy.ai), escolhendo quais contas importar.
 - Conciliação entre o que foi anotado à mão e o que veio do banco.
 - Gastos compartilhados, com o resumo de quem deve a quem.
+- Exportação em planilha (CSV) e backup completo em JSON, em Ajustes.
 - Resumo mensal por categoria, pendências com vencimento, login com recuperação de senha por e-mail.
 
 ## Rodar em dois minutos
@@ -88,6 +89,7 @@ Cada pessoa conecta os próprios bancos em meu.pluggy.ai e autoriza o conector M
 - Uma casa por instalação: **todo usuário vê todos os dados**. Não use para separar pessoas que não confiam umas nas outras.
 - A interpretação de sinais do Pluggy pode variar por banco. Use **Conferir sinais** na primeira sincronização.
 - Não há orçamentos, metas nem importação de PDF.
+- O backup em JSON ainda não tem restauração pelo app.
 - A proteção contra tentativas de login fica em memória e vale para uma única instância.
 
 ## Desenvolvimento

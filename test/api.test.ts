@@ -506,3 +506,34 @@ test("create-user on an existing e-mail ends that user's sessions", async () => 
   assert.equal(res.status, 401);
   assert.equal((await login("carla@test.dev", "segunda-senha-2")).status, 200);
 });
+
+test("export: requires login and returns every transaction, past the list limit", async () => {
+  assert.equal((await api("/api/export/transactions.csv", { auth: false })).status, 401);
+  assert.equal((await api("/api/export/backup.json", { auth: false })).status, 401);
+
+  const { query } = await import("../src/db.js");
+  await query(
+    `insert into transactions (date, description, amount, source)
+     select date '2020-01-01', 'volume ' || n, -1, 'manual' from generate_series(1, 2100) n`,
+  );
+  const [{ total }] = await query<{ total: number }>("select count(*)::int as total from transactions");
+
+  const res = await realFetch(`${baseUrl}/api/export/transactions.csv`, { headers: { Authorization: `Bearer ${token}` } });
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("content-type") ?? "", /^text\/csv; charset=utf-8/);
+  assert.equal(res.headers.get("cache-control"), "no-store");
+  const rows = (await res.text()).split("\r\n").filter(Boolean);
+  assert.equal(rows.length, total + 1);
+
+  const backup = (await api<any>("/api/export/backup.json")).data;
+  assert.equal(backup.app, "anoto");
+  assert.equal(backup.version, 1);
+  assert.equal(backup.transactions.length, total);
+  for (const key of ["users", "categories", "categoryRules", "accounts", "pluggyItems", "imports"]) {
+    assert.ok(Array.isArray(backup[key]) && backup[key].length > 0, key);
+  }
+  assert.deepEqual(Object.keys(backup.users[0]).sort(), ["createdAt", "email", "id", "name"]);
+  assert.ok(!/password|token_version|token_hash|\$2[aby]\$/i.test(JSON.stringify(backup)), "no credentials in the backup");
+
+  await query("delete from transactions where description like 'volume %'");
+});
