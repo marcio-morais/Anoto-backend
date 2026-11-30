@@ -150,7 +150,9 @@ const impl: { [K in keyof typeof schemas]: (args: Args<K>) => Promise<Outcome> }
 export async function runTool(name: string, args: unknown): Promise<Outcome> {
   if (!Object.hasOwn(schemas, name)) return { label: null, result: { error: `unknown function "${name}"` } };
   const key = name as keyof typeof schemas;
-  const parsed = schemas[key].safeParse(args ?? {});
+  // small models often send "" or null for what they don't want to filter by
+  const given = Object.fromEntries(Object.entries(args ?? {}).filter(([, v]) => v !== null && v !== ""));
+  const parsed = schemas[key].safeParse(given);
   if (!parsed.success) {
     const detail = parsed.error.issues.map((i) => `${i.path.join(".") || "arguments"}: ${i.message}`).join("; ");
     return { label: null, result: { error: detail } };

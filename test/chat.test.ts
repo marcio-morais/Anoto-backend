@@ -258,3 +258,9 @@ test("without a token the chat is off", async () => {
     process.env.CLOUDFLARE_AI_TOKEN = "test-token";
   }
 });
+
+test("empty or null optional arguments, which small models often send, are ignored", async () => {
+  const out = await run("search_transactions", { category: "Restaurante", text: "", from: null, to: "", order: null, limit: null });
+  assert.equal(out.result.error, undefined);
+  assert.equal(out.result.count, 25);
+});
