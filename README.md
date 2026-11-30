@@ -23,6 +23,7 @@ Nasceu para substituir um caderninho de gastos. O caderninho é rápido de preen
 ## O que faz
 
 - Anotação rápida (valor e descrição) com categoria automática por regras.
+- Lançamentos em lista ou calendário, com filtro por categoria; categorias com ícone e cor.
 - Importação de CSV e OFX, sem duplicar quando o mesmo arquivo é reimportado.
 - Sincronização bancária pelo [Pluggy](https://pluggy.ai), escolhendo quais contas importar.
 - Conciliação entre o que foi anotado à mão e o que veio do banco.
