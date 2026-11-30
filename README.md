@@ -77,7 +77,7 @@ Qualquer Postgres e qualquer hospedagem Node servem. A configuração testada é
 1. Configure as variáveis descritas em [.env.example](.env.example). Gere o `JWT_SECRET` com `openssl rand -hex 32` e defina `CORS_ORIGIN` com o endereço da interface.
 2. API: build `npm ci && npm run build`, start `npm start`. As tabelas e categorias são criadas quando a API sobe.
 3. Crie os usuários, com a `DATABASE_URL` no ambiente: `npm run create-user -- "Nome" email@exemplo.com 'senha-forte'`. Não existe cadastro público.
-4. Interface: build `npm run build`, saída `dist`, variável `VITE_API_URL` com o endereço da API.
+4. Interface: veja [como publicar no Cloudflare](https://github.com/marcio-morais/Anoto-frontend#publicar-no-cloudflare-workers-builds) (ou publique a pasta `dist` em qualquer hospedagem estática, com `VITE_API_URL` definida no build).
 
 ### Pluggy
 
