@@ -23,6 +23,7 @@ Code, names and comments in English; user-facing text in Portuguese.
 - The model only reaches data through `src/ai/tools.ts`: read-only, totals from `buildSummary`, no account numbers, e-mails or user ids.
 - Provider 401/403 must never reach the client as 401. Tests and demo never call a real provider (demo: `DEMO_REAL_AI=true` opts in).
 - Conversations are not stored.
+- `POST /nicknames/suggest` (`src/ai/merchant.ts`) asks the model which business a statement name belongs to: only the name is sent, nothing is saved, and an unsure answer is `null`.
 - Files: a search returns every matching entry beside the answer (`files`) for the app to turn into Excel/TXT. Those rows are never sent to the model.
 
 ## Data safety

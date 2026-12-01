@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { answerQuestion } from "../ai/chat.js";
 import { cloudflareProvider } from "../ai/cloudflare.js";
-import { AiError } from "../ai/provider.js";
+import { aiFailure } from "../ai/failure.js";
 import { config } from "../config.js";
 import { HttpError, wrap } from "../http.js";
 
@@ -28,11 +28,7 @@ chatRouter.post(
     try {
       res.json(await answerQuestion(cloudflareProvider, messages, today()));
     } catch (err) {
-      if (!(err instanceof AiError)) throw err;
-      console.error(err.message);
-      // never pass the provider's 401/403 on: the web app would take it as an expired session
-      if (err.kind === "quota") throw new HttpError(429, "A cota gratuita da IA acabou por agora. Tente mais tarde.");
-      throw new HttpError(502, "A IA não respondeu. Tente de novo em instantes.");
+      aiFailure(err);
     }
   }),
 );

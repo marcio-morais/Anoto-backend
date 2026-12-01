@@ -104,8 +104,15 @@ if (MOCK_AI) {
   globalThis.fetch = (async (input: any, init?: any) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
     if (url.host !== "api.cloudflare.com") return nextFetch(input, init);
-    const { messages } = JSON.parse(init.body);
+    const { messages, tools } = JSON.parse(init.body);
     const last = messages.at(-1);
+    // no tools: the "what business is this?" question of the nickname box
+    if (!tools) {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      if (/erro/i.test(last.content)) return new Response("simulated failure", { status: 500 });
+      const content = /sorveteria/i.test(last.content) ? "NAO SEI" : "Loja Sugerida";
+      return new Response(JSON.stringify({ choices: [{ message: { content } }] }));
+    }
     // typing "erro" shows how the screen behaves when the provider fails
     if (last.role === "user" && /erro/i.test(last.content)) return new Response("simulated failure", { status: 500 });
     const call = (name: string, args: unknown) => ({ content: null, tool_calls: [{ id: "demo-1", function: { name, arguments: JSON.stringify(args) } }] });

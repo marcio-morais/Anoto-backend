@@ -1,5 +1,9 @@
 import { Router } from "express";
 import { z } from "zod";
+import { cloudflareProvider } from "../ai/cloudflare.js";
+import { aiFailure } from "../ai/failure.js";
+import { suggestMerchant } from "../ai/merchant.js";
+import { config } from "../config.js";
 import { query } from "../db.js";
 import { HttpError, idParam, wrap } from "../http.js";
 import { loadNicknames } from "../nicknames.js";
@@ -17,6 +21,22 @@ nicknamesRouter.get(
   "/nicknames",
   wrap(async (_req, res) => {
     res.json(await loadNicknames());
+  }),
+);
+
+const suggestBody = z.object({ name: z.string().trim().min(2).max(200) });
+
+// only a suggestion: nothing is saved
+nicknamesRouter.post(
+  "/nicknames/suggest",
+  wrap(async (req, res) => {
+    if (!config.ai.configured) throw new HttpError(503, "A IA não está configurada");
+    const { name } = suggestBody.parse(req.body);
+    try {
+      res.json({ suggestion: await suggestMerchant(cloudflareProvider, name) });
+    } catch (err) {
+      aiFailure(err);
+    }
   }),
 );
 

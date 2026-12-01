@@ -28,7 +28,7 @@ export const cloudflareProvider: AiProvider = {
         body: JSON.stringify({
           model: model || DEFAULT_MODEL,
           messages: messages.map(wire),
-          tools: tools.map((t) => ({ type: "function", function: t })),
+          ...(tools.length && { tools: tools.map((t) => ({ type: "function", function: t })) }),
           temperature: 0,
           max_tokens: 2000,
         }),

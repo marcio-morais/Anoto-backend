@@ -317,3 +317,42 @@ test("the chat finds and shows entries by their nickname", async () => {
   assert.equal(byBank.result.count, 1);
   await query("delete from nicknames");
 });
+
+const suggest = (name: string) => api("/api/nicknames/suggest", { name });
+
+test("a suggested name sends only the statement name and saves nothing", async () => {
+  plan(says('"Zara."'));
+  asked = [];
+  const res = await suggest("INDITEX BRASIL LTDA");
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.data, { suggestion: "Zara" });
+  assert.equal(asked.length, 1);
+  assert.deepEqual(asked[0].messages.map((m: any) => m.role), ["system", "user"]);
+  assert.equal(asked[0].messages[1].content, "INDITEX BRASIL LTDA");
+  assert.equal("tools" in asked[0], false);
+  assert.equal((await query("select 1 from nicknames")).length, 0);
+});
+
+test("an unsure or rambling model gives no suggestion", async () => {
+  for (const content of ["NÃO SEI", "Não sei.", "nao sei, pode ser uma loja", "Zara\numa loja de roupas", "x".repeat(61), "", null]) {
+    plan(says(content));
+    assert.deepEqual((await suggest("INDITEX BRASIL LTDA")).data, { suggestion: null }, String(content));
+  }
+});
+
+test("a suggestion handles provider failures, bad input and a missing token like the chat", async () => {
+  plan(fails(429));
+  assert.equal((await suggest("INDITEX")).status, 429);
+  plan(fails(401));
+  assert.equal((await suggest("INDITEX")).status, 502);
+  plan(says("Zara"));
+  asked = [];
+  for (const name of ["", " a ", "x".repeat(201)]) assert.equal((await suggest(name)).status, 400);
+  process.env.CLOUDFLARE_AI_TOKEN = "";
+  try {
+    assert.equal((await suggest("INDITEX")).status, 503);
+  } finally {
+    process.env.CLOUDFLARE_AI_TOKEN = "test-token";
+  }
+  assert.equal(asked.length, 0);
+});
