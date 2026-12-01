@@ -298,6 +298,8 @@ test("the answer comes with the files, once each, and the model is told they exi
   assert.equal(data.files[0].title, "Supermercado");
   assert.equal(data.files[0].rows.length, 3);
   assert.match(asked[0].messages[0].content, /planilha/i);
+  assert.match(asked[0].messages[0].content, /Excel, PDF, TXT e imagem/);
+  assert.doesNotMatch(asked[0].messages[0].content, /não estão disponíveis/);
   assert.ok(!JSON.stringify(asked.at(-1).messages).includes('"account"'), "the file does not go back to the model");
 });
 

@@ -111,7 +111,7 @@ if (MOCK_AI) {
     const call = (name: string, args: unknown) => ({ content: null, tool_calls: [{ id: "demo-1", function: { name, arguments: JSON.stringify(args) } }] });
     // asking for a spreadsheet searches the entries, so the file download can be tried
     const asked = messages.findLast((m: any) => m.role === "user");
-    const wantsFile = /planilha|excel|arquivo/i.test(asked?.content ?? "");
+    const wantsFile = /planilha|excel|arquivo|pdf|imagem|gr[aá]fico/i.test(asked?.content ?? "");
     const spent = last.role === "tool" ? JSON.parse(last.content).spent : undefined;
     const message =
       last.role === "tool"
