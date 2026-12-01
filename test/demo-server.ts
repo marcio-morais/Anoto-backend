@@ -108,11 +108,23 @@ if (MOCK_AI) {
     const last = messages.at(-1);
     // typing "erro" shows how the screen behaves when the provider fails
     if (last.role === "user" && /erro/i.test(last.content)) return new Response("simulated failure", { status: 500 });
+    const call = (name: string, args: unknown) => ({ content: null, tool_calls: [{ id: "demo-1", function: { name, arguments: JSON.stringify(args) } }] });
+    // asking for a spreadsheet searches the entries, so the file download can be tried
+    const asked = messages.findLast((m: any) => m.role === "user");
+    const wantsFile = /planilha|excel|arquivo/i.test(asked?.content ?? "");
+    const spent = last.role === "tool" ? JSON.parse(last.content).spent : undefined;
     const message =
       last.role === "tool"
-        ? { content: `Resposta simulada do demo.
-Gastos deste mês: R$ ${JSON.parse(last.content).spent.toFixed(2).replace(".", ",")}.` }
-        : { content: null, tool_calls: [{ id: "demo-1", function: { name: "month_totals", arguments: JSON.stringify({ month: day(1).slice(0, 7) }) } }] };
+        ? {
+            content:
+              spent === undefined
+                ? "Resposta simulada do demo. Segue o arquivo."
+                : `Resposta simulada do demo.
+Gastos deste mês: R$ ${spent.toFixed(2).replace(".", ",")}.`,
+          }
+        : wantsFile
+          ? call("search_transactions", { category: "Supermercado" })
+          : call("month_totals", { month: day(1).slice(0, 7) });
     await new Promise((resolve) => setTimeout(resolve, 600));
     return new Response(JSON.stringify({ choices: [{ message }] }));
   }) as typeof fetch;

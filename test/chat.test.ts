@@ -186,7 +186,7 @@ test("a question runs the function the model picks and says what was consulted",
   plan(calls("month_totals", '{"month":"2026-10"}'), says("Em outubro você gastou R$ 70,00."));
   const res = await ask("quanto gastei em outubro?");
   assert.equal(res.status, 200);
-  assert.deepEqual(res.data, { answer: "Em outubro você gastou R$ 70,00.", queries: ["totais de outubro de 2026"] });
+  assert.deepEqual(res.data, { answer: "Em outubro você gastou R$ 70,00.", queries: ["totais de outubro de 2026"], files: [] });
 
   assert.equal(asked[0].model, "@cf/google/gemma-4-26b-a4b-it");
   assert.equal(asked[0].tools.length, 4);
@@ -263,4 +263,45 @@ test("empty or null optional arguments, which small models often send, are ignor
   const out = await run("search_transactions", { category: "Restaurante", text: "", from: null, to: "", order: null, limit: null });
   assert.equal(out.result.error, undefined);
   assert.equal(out.result.count, 25);
+});
+
+test("a search carries every matching entry for a file, beyond what the model sees", async () => {
+  const { result, file } = (await tools.runTool("search_transactions", { category: "Restaurante", from: "2026-09-01", to: "2026-09-30" })) as any;
+  assert.equal(result.transactions.length, 20);
+  assert.equal(file.rows.length, 25);
+  assert.equal(file.title, "Restaurante, de 01/09/2026 a 30/09/2026");
+  assert.deepEqual(file.rows[0], { date: "2026-09-25", description: "Cafe 25", category: "Restaurante", account: null, amount: -10, installment: null });
+});
+
+test("a top list gives a file of just the top ones", async () => {
+  const { file } = (await tools.runTool("search_transactions", { from: "2026-09-01", to: "2026-11-30", order: "largest_expense", limit: 2 })) as any;
+  assert.deepEqual(file.rows.map((r: any) => r.amount), [-250.5, -100]);
+  assert.equal(file.title, "Maiores gastos, de 01/09/2026 a 30/11/2026");
+});
+
+test("no file for totals or for a search that finds nothing", async () => {
+  assert.equal(((await tools.runTool("month_totals", { month: "2026-10" })) as any).file, undefined);
+  assert.equal(((await tools.runTool("search_transactions", { text: "nada disso" })) as any).file, undefined);
+});
+
+test("installments of a month can be downloaded too", async () => {
+  const { file } = (await tools.runTool("committed_installments", { month: "2026-12" })) as any;
+  assert.equal(file.title, "Parcelas de dezembro de 2026");
+  assert.deepEqual(file.rows.map((r: any) => [r.description, r.installment]), [["Loja Exemplo", "2/3"]]);
+});
+
+test("the answer comes with the files, once each, and the model is told they exist", async () => {
+  const search = calls("search_transactions", JSON.stringify({ category: "Supermercado" }));
+  plan(search, search, says("Segue a planilha."));
+  const { data } = await ask("quero uma planilha do mercado");
+  assert.equal(data.files.length, 1);
+  assert.equal(data.files[0].title, "Supermercado");
+  assert.equal(data.files[0].rows.length, 3);
+  assert.match(asked[0].messages[0].content, /planilha/i);
+  assert.ok(!JSON.stringify(asked.at(-1).messages).includes('"account"'), "the file does not go back to the model");
+});
+
+test("an answer without a search has no files", async () => {
+  plan(says("Oi."));
+  assert.deepEqual((await ask("oi")).data.files, []);
 });

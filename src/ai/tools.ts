@@ -9,6 +9,13 @@ import type { ToolSpec } from "./provider.js";
 
 const MAX_ROWS = 50;
 const DEFAULT_ROWS = 20;
+const MAX_FILE_ROWS = 2000;
+
+/** Entries the person can download. They go to the app with the answer, never to the model. */
+export interface ChatFile {
+  title: string;
+  rows: { date: string; description: string; category: string; account: string | null; amount: number; installment: string | null }[];
+}
 
 const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const monthLabel = (m: string) => `${MONTHS[Number(m.slice(5, 7)) - 1]} de ${m.slice(0, 4)}`;
@@ -39,20 +46,38 @@ const schemas = {
 const SELECT = `
   select t.id, t.date, t.description, t.amount, t.installment,
          t.category_id as "categoryId", c.name as "categoryName", c.type as "categoryType",
-         t.paid_by_user_id as "paidByUserId", t.is_shared as "isShared", t.split_percent as "splitPercent"
-  from transactions t left join categories c on c.id = t.category_id
+         t.paid_by_user_id as "paidByUserId", t.is_shared as "isShared", t.split_percent as "splitPercent",
+         a.name as "accountName"
+  from transactions t left join categories c on c.id = t.category_id left join accounts a on a.id = t.account_id
   where t.matched_transaction_id is null`;
 
-async function summaryOf(m: string) {
+type Entry = SummaryTx & { accountName: string | null };
+
+async function entriesOf(m: string) {
   const [start, end] = monthRange(m);
-  return buildSummary(await query<SummaryTx>(`${SELECT} and t.date >= $1 and t.date < $2`, [start, end]), []);
+  return query<Entry>(`${SELECT} and t.date >= $1 and t.date < $2 order by t.date, t.id`, [start, end]);
+}
+
+const summaryOf = async (m: string) => buildSummary(await entriesOf(m), []);
+
+function fileOf(title: string, entries: Entry[]): ChatFile | undefined {
+  if (entries.length === 0) return undefined;
+  const rows = entries.slice(0, MAX_FILE_ROWS).map((t) => ({
+    date: t.date,
+    description: t.description,
+    category: t.categoryName ?? "Sem categoria",
+    account: t.accountName?.trim() ?? null,
+    amount: t.amount,
+    installment: t.installment ?? null,
+  }));
+  return { title: title.charAt(0).toUpperCase() + title.slice(1), rows };
 }
 
 const byCategory = (lines: { category: string; total: number }[]) => lines.map((l) => ({ category: l.category, total: l.total }));
 const row = (t: SummaryTx) => ({ date: t.date, description: t.description, amount: t.amount, category: t.categoryName ?? "Sem categoria" });
 
 type Args<K extends keyof typeof schemas> = z.infer<(typeof schemas)[K]>;
-type Outcome = { result: unknown; label: string | null };
+type Outcome = { result: unknown; label: string | null; file?: ChatFile };
 
 const impl: { [K in keyof typeof schemas]: (args: Args<K>) => Promise<Outcome> } = {
   async month_totals({ month: m }) {
@@ -100,7 +125,7 @@ const impl: { [K in keyof typeof schemas]: (args: Args<K>) => Promise<Outcome> }
         return { label: null, result: { error: `unknown category "${category}". Existing: ${all.map((c) => c.name).join(", ")}, Sem categoria` } };
       }
     }
-    const rows = await query<SummaryTx>(
+    const rows = await query<Entry>(
       `${SELECT} and ($1::date is null or t.date >= $1) and ($2::date is null or t.date <= $2) order by t.date desc, t.id desc`,
       [from ?? null, to ?? null],
     );
@@ -115,13 +140,19 @@ const impl: { [K in keyof typeof schemas]: (args: Args<K>) => Promise<Outcome> }
     if (order === "largest_expense") found.sort((x, y) => x.amount - y.amount);
     const totals = buildSummary(found, []);
 
+    const period = from && to ? `de ${dayLabel(from)} a ${dayLabel(to)}` : from ? `desde ${dayLabel(from)}` : to && `até ${dayLabel(to)}`;
+    const subject = [category && (wanted?.name ?? "Sem categoria"), text && `"${text}"`].filter(Boolean).join(" ");
+    const top = order === "largest_expense";
+    const title = [subject || (top ? "maiores gastos" : "lançamentos"), period].filter(Boolean).join(", ");
     const filters = [
       category && `categoria ${wanted?.name ?? "Sem categoria"}`,
       text && `"${text}"`,
-      from && to ? `de ${dayLabel(from)} a ${dayLabel(to)}` : from ? `desde ${dayLabel(from)}` : to && `até ${dayLabel(to)}`,
+      period,
       order === "largest_expense" && "maiores gastos primeiro",
     ].filter(Boolean);
     return {
+      // "the five largest" is a file of five; any other search downloads whole
+      file: fileOf(title, top && limit ? found.slice(0, limit) : found),
       label: `buscou lançamentos${filters.length ? `: ${filters.join(", ")}` : ""}`,
       result: {
         count: found.length,
@@ -134,9 +165,12 @@ const impl: { [K in keyof typeof schemas]: (args: Args<K>) => Promise<Outcome> }
   },
 
   async committed_installments({ month: m }) {
-    const items = (await summaryOf(m)).expenseByCategory.flatMap((l) => l.items).filter((i) => i.installment);
+    const entries = await entriesOf(m);
+    const items = buildSummary(entries, []).expenseByCategory.flatMap((l) => l.items).filter((i) => i.installment);
+    const listed = new Set(items.map((i) => i.id));
     items.sort((x, y) => x.date.localeCompare(y.date));
     return {
+      file: fileOf(`parcelas de ${monthLabel(m)}`, entries.filter((t) => listed.has(t.id))),
       label: `parcelas de ${monthLabel(m)}`,
       result: {
         month: m,
