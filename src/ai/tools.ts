@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { query } from "../db.js";
 import { monthRange } from "../http.js";
+import { loadNicknames, nicknameFor } from "../nicknames.js";
 import { buildSummary, type SummaryTx } from "../summary.js";
 import { normalizeText } from "../text.js";
 import type { ToolSpec } from "./provider.js";
@@ -51,11 +52,17 @@ const SELECT = `
   from transactions t left join categories c on c.id = t.category_id left join accounts a on a.id = t.account_id
   where t.matched_transaction_id is null`;
 
-type Entry = SummaryTx & { accountName: string | null };
+type Entry = SummaryTx & { accountName: string | null; original: string };
+
+/** Entries as the app shows them: under their nickname, keeping the bank's text for searching. */
+async function entries(sql: string, params: unknown[]): Promise<Entry[]> {
+  const [rows, nicknames] = await Promise.all([query<Entry>(sql, params), loadNicknames()]);
+  return rows.map((t) => ({ ...t, original: t.description, description: nicknameFor(t.description, nicknames)?.name ?? t.description }));
+}
 
 async function entriesOf(m: string) {
   const [start, end] = monthRange(m);
-  return query<Entry>(`${SELECT} and t.date >= $1 and t.date < $2 order by t.date, t.id`, [start, end]);
+  return entries(`${SELECT} and t.date >= $1 and t.date < $2 order by t.date, t.id`, [start, end]);
 }
 
 const summaryOf = async (m: string) => buildSummary(await entriesOf(m), []);
@@ -125,13 +132,13 @@ const impl: { [K in keyof typeof schemas]: (args: Args<K>) => Promise<Outcome> }
         return { label: null, result: { error: `unknown category "${category}". Existing: ${all.map((c) => c.name).join(", ")}, Sem categoria` } };
       }
     }
-    const rows = await query<Entry>(
+    const rows = await entries(
       `${SELECT} and ($1::date is null or t.date >= $1) and ($2::date is null or t.date <= $2) order by t.date desc, t.id desc`,
       [from ?? null, to ?? null],
     );
     const needle = text ? normalizeText(text) : "";
     const found = rows.filter((t) => {
-      if (needle && !normalizeText(t.description).includes(needle)) return false;
+      if (needle && !normalizeText(t.description).includes(needle) && !normalizeText(t.original).includes(needle)) return false;
       if (wanted) return t.categoryName === wanted.name;
       if (category) return t.categoryName === null;
       // bill payments and moves between own accounts are not spending: only when asked for by category

@@ -589,3 +589,39 @@ test("summary splits transfers into money in and money out", async () => {
   assert.deepEqual([data.transfersIn, data.transfersOut, data.transfers], [300, 520.5, -220.5]);
   assert.deepEqual([data.income, data.expense], [0, 0]);
 });
+
+test("nicknames rename entries in the list and in the search, the longest pattern winning", async () => {
+  const add = (description: string) => api("/api/transactions", { method: "POST", body: { date: "2033-05-10", description, amount: -10 } });
+  await add("ACME COMERCIO LTDACIDADE");
+  await add("ACME COMERCIO POSTO 2");
+  const first = await api<any>("/api/nicknames", { method: "POST", body: { pattern: "Acme Comércio", name: "Loja Acme" } });
+  assert.equal(first.status, 201);
+  assert.equal(first.data.pattern, "acme comercio");
+  await api("/api/nicknames", { method: "POST", body: { pattern: "acme comercio posto", name: "Posto Acme" } });
+
+  const names = async (q = "") => (await api<any[]>(`/api/transactions?month=2033-05${q}`)).data.map((t) => t.nickname).sort();
+  assert.deepEqual(await names(), ["Loja Acme", "Posto Acme"]);
+  assert.deepEqual(await names("&q=loja"), ["Loja Acme"]); // by the nickname
+  assert.deepEqual(await names("&q=comercio"), ["Loja Acme", "Posto Acme"]); // still by the bank's text
+
+  // the same pattern again only changes the name
+  const again = await api<any>("/api/nicknames", { method: "POST", body: { pattern: "ACME COMERCIO", name: "Acme" } });
+  assert.equal(again.data.id, first.data.id);
+  const list = (await api<any[]>("/api/nicknames")).data;
+  assert.deepEqual(list.map((n) => n.name).sort(), ["Acme", "Posto Acme"]);
+
+  for (const bad of [{ pattern: "ab", name: "x" }, { pattern: "acme", name: " " }, { pattern: "**", name: "x" }]) {
+    assert.equal((await api("/api/nicknames", { method: "POST", body: bad })).status, 400, JSON.stringify(bad));
+  }
+  for (const n of list) assert.equal((await api(`/api/nicknames/${n.id}`, { method: "DELETE" })).status, 204);
+  assert.deepEqual(await names(), [null, null]);
+});
+
+test("nicknames go into the backup, and older backups without them still load", async () => {
+  await api("/api/nicknames", { method: "POST", body: { pattern: "acme comercio", name: "Loja Acme" } });
+  const backup = (await api<any>("/api/export/backup.json")).data;
+  assert.deepEqual(backup.nicknames.map((n: any) => [n.pattern, n.name]), [["acme comercio", "Loja Acme"]]);
+  const { parseBackup } = await import("../src/backup.js");
+  const { nicknames, ...older } = backup;
+  assert.deepEqual(parseBackup(older).nicknames, []);
+});

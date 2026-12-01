@@ -307,3 +307,13 @@ test("an answer without a search has no files", async () => {
   plan(says("Oi."));
   assert.deepEqual((await ask("oi")).data.files, []);
 });
+
+test("the chat finds and shows entries by their nickname", async () => {
+  await query("insert into nicknames (pattern, name) values ('atacado norte', 'Mercadão')");
+  const { result, file } = (await tools.runTool("search_transactions", { text: "mercadao" })) as any;
+  assert.deepEqual(result.transactions.map((t: any) => t.description), ["Mercadão"]);
+  assert.equal(file.rows[0].description, "Mercadão");
+  const byBank = (await tools.runTool("search_transactions", { text: "atacado" })) as any;
+  assert.equal(byBank.result.count, 1);
+  await query("delete from nicknames");
+});

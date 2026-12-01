@@ -42,6 +42,13 @@ create table if not exists category_rules (
   category_id int not null references categories(id) on delete cascade
 );
 
+-- names shown instead of the bank's description; the entry itself is not changed
+create table if not exists nicknames (
+  id      serial primary key,
+  pattern text not null unique, -- normalized like category rules
+  name    text not null
+);
+
 create table if not exists accounts (
   id                serial primary key,
   name              text not null,

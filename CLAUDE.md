@@ -14,6 +14,7 @@ Code, names and comments in English; user-facing text in Portuguese.
 - Dedup by the partial unique index on `transactions.external_ref`.
 - `transfer` categories are excluded from summaries.
 - Category rules match normalized text at the start of a word; patterns under 4 characters need the whole word; the longest rule wins.
+- Nicknames (`nicknames` table) replace the bank's description only on screen and in the chat, and are searchable; they match like category rules.
 - Reconciliation: a manual row matches an imported one with the same amount, date within 4 days.
 - Accounts with `sync_enabled = false` are never imported.
 

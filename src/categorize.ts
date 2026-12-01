@@ -14,8 +14,13 @@ const MIN_OPEN_ENDED = 4;
  * may stop in the middle of a word, since banks glue text to merchant names ("uberrides", "canva04952").
  */
 export function pickCategory(description: string, rules: Rule[]): number | null {
+  return pickRule(description, rules)?.categoryId ?? null;
+}
+
+/** The matching itself, shared with nicknames. Patterns must already be normalized. */
+export function pickRule<T extends { pattern: string }>(description: string, rules: T[]): T | null {
   const haystack = ` ${normalizeText(description)} `;
-  let best: Rule | null = null;
+  let best: T | null = null;
   for (const rule of rules) {
     if (!rule.pattern) continue;
     const end = rule.pattern.length >= MIN_OPEN_ENDED ? "" : " ";
@@ -23,5 +28,5 @@ export function pickCategory(description: string, rules: Rule[]): number | null 
       best = rule;
     }
   }
-  return best ? best.categoryId : null;
+  return best;
 }

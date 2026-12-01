@@ -15,6 +15,7 @@ export const runOn =
 const TABLES = [
   { key: "categories", table: "categories", order: "id", columns: "id, name, type, icon, color, hidden, created_at" },
   { key: "categoryRules", table: "category_rules", order: "id", columns: "id, pattern, category_id" },
+  { key: "nicknames", table: "nicknames", order: "id", columns: "id, pattern, name" },
   { key: "accounts", table: "accounts", order: "id", columns: "id, name, kind, owner_user_id, pluggy_account_id, pluggy_item_id, sync_enabled, created_at" },
   { key: "pluggyItems", table: "pluggy_items", order: "item_id", columns: "item_id, owner_user_id, label, last_synced_at, last_sync_status" },
   { key: "imports", table: "imports", order: "id", columns: "id, file_name, source_type, account_id, imported_by, imported_at, rows_total, rows_new" },
@@ -45,6 +46,7 @@ const backupSchema = z.object({
   users: z.array(z.object({ id: z.number().int(), name: z.string(), email: z.string(), createdAt: z.string() })),
   categories: rows,
   categoryRules: rows,
+  nicknames: rows.default([]), // backups made before nicknames existed have none
   accounts: rows,
   pluggyItems: rows,
   imports: rows,
@@ -90,7 +92,7 @@ async function insertTables(run: Run, backup: Backup) {
 
 const lockData = (run: Run) => run("lock table transactions, imports, accounts, pluggy_items in exclusive mode");
 
-/** Removes movements, imports, accounts and Pluggy connections. Users, categories and rules stay. */
+/** Removes movements, imports, accounts and Pluggy connections. Users, categories, rules and nicknames stay. */
 export async function wipeData(run: Run) {
   await lockData(run);
   for (const table of ["transactions", "imports", "accounts", "pluggy_items"]) await run(`delete from ${table}`);
@@ -102,6 +104,7 @@ export async function wipeData(run: Run) {
  */
 export async function replaceData(run: Run, backup: Backup) {
   await wipeData(run);
+  await run("delete from nicknames");
   await run("delete from category_rules");
   await run("delete from categories");
 
@@ -140,6 +143,7 @@ export async function restoreIntoEmpty(input: unknown): Promise<void> {
             + (select count(*) from accounts) + (select count(*) from pluggy_items) as total`,
     );
     if (Number(total) > 0) throw new BackupError("The database is not empty; restore only runs on an empty one");
+    await run("delete from nicknames");
     await run("delete from category_rules");
     await run("delete from categories");
     for (const u of backup.users) {

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { pickCategory } from "../categorize.js";
 import { query } from "../db.js";
 import { accountIds, HttpError, idParam, monthRange, wrap } from "../http.js";
+import { loadNicknames, nicknameFor } from "../nicknames.js";
 import { loadRules } from "./categories.js";
 
 export const transactionsRouter = Router();
@@ -89,13 +90,24 @@ transactionsRouter.get(
     if (q.status) add("t.status = ?", q.status);
     if (q.shared) add("t.is_shared = ?", q.shared === "1");
     if (q.uncategorized) where.push("t.category_id is null");
-    if (q.q) add("t.description ilike ?", `%${q.q}%`);
+    const nicknames = await loadNicknames();
+    const needle = q.q?.toLowerCase() ?? "";
+    // a search for a nickname cannot be done in SQL: fetch everything the other filters allow and pick here
+    const byNickname = needle !== "" && nicknames.some((n) => n.name.toLowerCase().includes(needle));
+    if (q.q && !byNickname) add("t.description ilike ?", `%${q.q}%`);
 
-    const rows = await query(
+    const found = await query<{ description: string }>(
       `${TX_SELECT} ${where.length ? "where " + where.join(" and ") : ""}
-       order by t.date desc, t.id desc limit 2000`,
+       order by t.date desc, t.id desc ${byNickname ? "" : "limit 2000"}`,
       params,
     );
+    let rows = found.map((t) => {
+      const nickname = nicknameFor(t.description, nicknames);
+      return { ...t, nickname: nickname?.name ?? null, nicknameId: nickname?.id ?? null };
+    });
+    if (byNickname) {
+      rows = rows.filter((t) => t.description.toLowerCase().includes(needle) || t.nickname?.toLowerCase().includes(needle)).slice(0, 2000);
+    }
     res.json(rows);
   }),
 );

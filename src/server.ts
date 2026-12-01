@@ -12,6 +12,7 @@ import { dataRouter } from "./routes/data.js";
 import { exportRouter } from "./routes/export.js";
 import { importRouter } from "./routes/import.js";
 import { metaRouter } from "./routes/meta.js";
+import { nicknamesRouter } from "./routes/nicknames.js";
 import { pluggyRouter } from "./routes/pluggy.js";
 import { reconcileRouter } from "./routes/reconcile.js";
 import { summaryRouter } from "./routes/summary.js";
@@ -32,6 +33,7 @@ export function createApp() {
   api.use(requireAuth);
   api.use(metaRouter);
   api.use(categoriesRouter);
+  api.use(nicknamesRouter);
   api.use(transactionsRouter);
   api.use(importRouter);
   api.use(reconcileRouter);
