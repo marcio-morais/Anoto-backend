@@ -577,3 +577,15 @@ test("a savings account is its own kind", async () => {
   assert.equal(created.status, 201);
   assert.equal(created.data.kind, "savings");
 });
+
+test("summary splits transfers into money in and money out", async () => {
+  const meta = (await api<any>("/api/meta")).data;
+  const transfer = meta.categories.find((c: any) => c.type === "transfer").id;
+  const bank = (await api<any>("/api/accounts", { method: "POST", body: { name: "Conta das transferências", kind: "checking" } })).data.id;
+  for (const amount of [-500, -20.5, 300]) {
+    await api("/api/transactions", { method: "POST", body: { date: "2032-03-10", description: "movimento", amount, categoryId: transfer, accountId: bank } });
+  }
+  const { data } = await api<any>(`/api/summary?month=2032-03&accounts=${bank}`);
+  assert.deepEqual([data.transfersIn, data.transfersOut, data.transfers], [300, 520.5, -220.5]);
+  assert.deepEqual([data.income, data.expense], [0, 0]);
+});

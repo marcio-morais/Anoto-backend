@@ -38,6 +38,9 @@ export function buildSummary(txs: SummaryTx[], users: { id: number; name: string
   const expenses = new Map<string, CategoryLine>();
   const incomes = new Map<string, CategoryLine>();
   let transfers = 0;
+  // also apart, for views of a bank account, where a bill payment is money that left it
+  let transfersIn = 0;
+  let transfersOut = 0;
 
   const line = (map: Map<string, CategoryLine>, tx: SummaryTx, name: string) => {
     const key = `${tx.categoryId ?? "none"}:${name}`;
@@ -59,6 +62,8 @@ export function buildSummary(txs: SummaryTx[], users: { id: number; name: string
     };
     if (tx.categoryType === "transfer") {
       transfers += tx.amount;
+      if (tx.amount > 0) transfersIn += tx.amount;
+      else transfersOut -= tx.amount;
       continue;
     }
     const asExpense =
@@ -91,6 +96,8 @@ export function buildSummary(txs: SummaryTx[], users: { id: number; name: string
     expense: expenseTotal,
     net: round(incomeTotal - expenseTotal),
     transfers: round(transfers),
+    transfersIn: round(transfersIn),
+    transfersOut: round(transfersOut),
     expenseByCategory: expenseLines,
     incomeByCategory: incomeLines,
     settlement: buildSettlement(txs, users),
